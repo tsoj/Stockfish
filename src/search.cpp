@@ -83,6 +83,21 @@ const std::array<int, MAX_MOVES> reductions = [] {
     return table;
 }();
 
+// 64 * ln(n) for n >= 1, exact (truncated) for n < 256. Larger n are shifted
+// into the table range and each shifted bit adds 64 * ln(2) ~= 2839 / 64.
+int log64(u64 n) {
+    static const std::array<int, 256> table = [] {
+        std::array<int, 256> t{};
+        for (usize i = 1; i < t.size(); ++i)
+            t[i] = int(64 * std::log(i));
+        return t;
+    }();
+
+    assert(n >= 1);
+    int shift = msb(n | 128) - 7;
+    return table[n >> shift] + shift * 2839 / 64;
+}
+
 // (*Scalers):
 // The values with Scaler asterisks have proven non-linear scaling.
 // They are optimized to time controls of 180 + 1.8 and longer,
@@ -1277,6 +1292,7 @@ moves_loop:  // When in check, search starts here
             Depth singularDepth = newDepth / 2;
 
             ss->excludedMove = move;
+            u64 nodesBefore  = nodes;
             value = search<NonPV>(pos, ss, singularBeta - 1, singularBeta, singularDepth, cutNode);
             ss->excludedMove = Move::none();
 
@@ -1287,6 +1303,17 @@ moves_loop:  // When in check, search starts here
                                  - 383 * ttMoveHistory / 32768 - (ss->ply > rootDepth) * 37;
                 int tripleMargin = 70 + 267 * PvNode - 198 * !ttCapture + 79 * ss->ttPv - corrValAdj
                                  - (ss->ply > rootDepth) * 42;
+
+                // Compare the size of the singular search tree (in 1/64 log units) with
+                // the size expected for its depth, measured in units of the typical spread
+                // at that depth. If it took more nodes than expected, the alternatives
+                // were harder to refute: make double and triple extensions less likely.
+                int sd       = singularDepth;
+                int expected = 49 + 133 * sd / (sd + 6);
+                int spread   = 22 + 133 * sd / (sd + 6);
+                int surprise = (log64(nodes - nodesBefore + 1) - expected) * 64 / spread;
+                doubleMargin += surprise * 28 / 64 - 7 - 27 * sd / (sd + 4);
+                tripleMargin += surprise * 51 / 64 + 1 - 61 * sd / (sd + 13);
 
                 extension =
                   1 + (value < singularBeta - doubleMargin) + (value < singularBeta - tripleMargin);
