@@ -1305,8 +1305,8 @@ moves_loop:  // When in check, search starts here
                 int expected = 62 + 186 * sd / (sd + 6);
                 int spread   = 33 + 204 * sd / (sd + 6);
                 int surprise = (log2_64(nodes - nodesBefore + 1) - expected) * 64 / spread;
-                doubleMargin += surprise * 27 / 64 - 7 - 27 * sd / (sd + 4);
-                tripleMargin += surprise * 50 / 64 - 2 - 62 * sd / (sd + 13);
+                doubleMargin += surprise * 80 / 64 + 2 - 131 * sd / (sd + 3);
+                tripleMargin += surprise * 65 / 64 + 1 - 63 * sd / (sd + 5);
 
                 extension =
                   1 + (value < singularBeta - doubleMargin) + (value < singularBeta - tripleMargin);
