@@ -83,8 +83,7 @@ const std::array<int, MAX_MOVES> reductions = [] {
     return table;
 }();
 
-// 64 * log2(n) for n >= 1. The integer part is the msb, and the next 6 bits
-// are a linear stand-in for the fraction (at most 6.5, on average 4, too low).
+// 64 * log2(n) for n >= 1
 int log2_64(u64 n) {
     assert(n >= 1);
     int m = msb(n);
@@ -109,10 +108,10 @@ int correction_value(const Worker& w, const Position& pos, const Stack* const ss
     const int   bnpcv  = shared.nonpawn_correction_entry<BLACK>(pos).nonPawnBlack;
     const int   cntcv =
       m.is_ok()
-          ? 8335 * (*(ss - 2)->continuationCorrectionHistory)[pos.piece_on(m.to_sq())][m.to_sq()]
+        ? 8335 * (*(ss - 2)->continuationCorrectionHistory)[pos.piece_on(m.to_sq())][m.to_sq()]
             + 8337 * (*(ss - 4)->continuationCorrectionHistory)[pos.piece_on(m.to_sq())][m.to_sq()]
             + 6237 * (*(ss - 6)->continuationCorrectionHistory)[pos.piece_on(m.to_sq())][m.to_sq()]
-          : 76511;
+        : 76511;
 
     return 14120 * pcv + 9650 * micv + 12401 * (wnpcv + bnpcv) + cntcv;
 }
@@ -153,7 +152,7 @@ Value value_to_tt(Value v, int ply);
 Value value_from_tt(Value v, int ply, int r50c);
 void  update_continuation_histories(Stack* ss, Piece pc, Square to, int bonus);
 void  update_quiet_histories(
-   const Position& pos, Stack* ss, Search::Worker& workerThread, Move move, int bonus);
+  const Position& pos, Stack* ss, Search::Worker& workerThread, Move move, int bonus);
 void update_all_stats(const Position& pos,
                       Stack*          ss,
                       Search::Worker& workerThread,
@@ -238,7 +237,7 @@ void Search::Worker::start_searching() {
     // GUI sends a "stop" or "ponderhit" command. We therefore simply wait here
     // until the GUI sends one of those commands.
     while (!threads.stop && (main_manager()->ponder || limits.infinite))
-    {}
+    { }
 
     // Stop the threads if not already stopped (also raise the stop if "ponderhit"
     // just reset threads.ponder).
@@ -1297,10 +1296,10 @@ moves_loop:  // When in check, search starts here
                 int tripleMargin = 70 + 267 * PvNode - 198 * !ttCapture + 79 * ss->ttPv - corrValAdj
                                  - (ss->ply > rootDepth) * 42;
 
-                // Compare the size of the singular search tree (in 1/64 log2 units) with
-                // the size expected for its depth, measured in units of the typical spread
-                // at that depth. If it took more nodes than expected, the alternatives
-                // were harder to refute: make double and triple extensions less likely.
+                // Compare the size of the singular search tree with size expected for
+                // this depth, normalized by the typical spread at that depth.
+                // If it took less nodes than expected, the node is very singular, thus
+                // make double and triple extensions more likely, and vice versa.
                 int sd       = singularDepth;
                 int expected = 62 + 186 * sd / (sd + 6);
                 int spread   = 33 + 204 * sd / (sd + 6);
